@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Poppins", sans-serif;
+      text-align: center;
+      color: white;
+      min-height: 100vh;
+      transition: background 1s ease-in-out;
+      background: linear-gradient(to bottom right, #74ebd5, #ACB6E5);
+      background-size: cover;
+      background-position: center;
+    }
+    h1 { margin-top: 20px; font-size: 2em; }
+    .search-container {
+      margin: 20px 0;
+    }
+    input {
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      width: 250px;
+      outline: none;
+    }
+    button {
+      padding: 10px 15px;
+      margin-left: 10px;
+      background: rgba(0, 0, 0, 0.6);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover { background: rgba(0, 0, 0, 0.8); }
+    .weather-box {
+      background: rgba(0,0,0,0.3);
+      border-radius: 12px;
+      padding: 20px;
+      width: 320px;
+      margin: 20px auto;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    }
+    .weather-box img {
+      width: 80px;
+      height: 80px;
+    }
+    .forecast-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 15px;
+      margin-top: 20px;
+    }
+    .forecast-item {
+      background: rgba(0,0,0,0.3);
+      border-radius: 10px;
+      padding: 10px;
+      width: 120px;
+    }
+    .forecast-item img { width: 50px; height: 50px; }
+  </style>
+</head>
+<body>
+  <h1>🌦️ Weather Dashboard</h1>
+
+  <div class="search-container">
+    <input type="text" id="city-input" placeholder="Enter city name">
+    <button onclick="getWeather()">Search</button>
+  </div>
+
+  <div class="weather-box">
+    <h2 id="city-name">--</h2>
+    <img id="weather-icon" src="" alt="">
+    <p id="temperature">Temperature: -- °C</p>
+    <p id="condition">Condition: --</p>
+  </div>
+
+  <div id="forecast">
+    <h3>5-Day Forecast</h3>
+    <div class="forecast-container" id="forecast-container"></div>
+  </div>
+
+  <script>
+    const apiKey = "28508b40bfac4e9c96382623251211"; // Replace with your WeatherAPI key
+
+    async function getWeather() {
+      const city = document.getElementById("city-input").value.trim();
+      if (!city) return alert("Please enter a city name");
+
+      const url = `https://api.weatherapi.com/v1/forecast.json?key=${apiKey}&q=${city}&days=5&aqi=no&alerts=no`;
+
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("City not found");
+        const data = await response.json();
+
+        const temp = data.current.temp_c;
+        const condition = data.current.condition.text;
+        const icon = "https:" + data.current.condition.icon;
+        const cityName = data.location.name + ", " + data.location.country;
+
+        document.getElementById("city-name").innerText = cityName;
+        document.getElementById("temperature").innerText = `Temperature: ${temp} °C`;
+        document.getElementById("condition").innerText = `Condition: ${condition}`;
+        document.getElementById("weather-icon").src = icon;
+
+        updateBackground(temp);
+
+        // Forecast
+        const forecastContainer = document.getElementById("forecast-container");
+        forecastContainer.innerHTML = "";
+        data.forecast.forecastday.forEach(day => {
+          const div = document.createElement("div");
+          div.classList.add("forecast-item");
+          div.innerHTML = `
+            <p><strong>${day.date}</strong></p>
+            <img src="https:${day.day.condition.icon}" alt="icon">
+            <p>${day.day.avgtemp_c} °C</p>
+            <p>${day.day.condition.text}</p>
+          `;
+          forecastContainer.appendChild(div);
+        });
+
+      } catch (error) {
+        alert("Error fetching weather: " + error.message);
+      }
+    }
+
+    // 🌈 Change background dynamically based on temperature
+    function updateBackground(temp) {
+      if (temp >= 30) {
+        document.body.style.backgroundImage =
+          "url('https://wallpaperaccess.com/full/100630.jpg')";
+      } else if (temp >= 15 && temp < 30) {
+        document.body.style.backgroundImage =
+          "url('https://th.bing.com/th/id/OIP.rS8luIbBoEO5xnJs0VK__wHaEo?w=225&h=180&c=7&r=0&o=7&cb=ucfimg2&pid=1.7&rm=3&ucfimg=1')";
+      } else {
+        document.body.style.backgroundImage =
+          "url('https://www.bing.com/aclick?ld=e8FXFXmWa1e4K2EfTT7hGwNTVUCUyBIdpIZszhggY5ZIO-umK12serjJGbW1IR1uWfYq2iv71pQ1pk2bHpMZuxT57LuF0UxumQ2ieA26883rqsx9yCwSkzqWZioXkCUkqSU9oQVoYHMVsu7mGoYpu0yqj86zGvXskhrYvSTEIznSdCvC0aIyUxvowqWK2YgS2M2mTb2c4sWOKkCDBfu8INQzIwyUM&u=aHR0cHMlM2ElMmYlMmZ3d3cuZ2V0eW91cmd1aWRlLmNvbSUyZi1sMjU0JTJmLXRjMzEwJTJmJTNmY21wJTNkYmluZyUyNmNtcCUzZGJpbmclMjZhZF9pZCUzZDc3NjUzMjI4OTg5NzkxJTI2YWRncm91cF9pZCUzZDEyNDI0NDk0OTgxMjQ0NDglMjZiaWRfbWF0Y2hfdHlwZSUzZGJlJTI2Y2FtcGFpZ25faWQlM2Q3MTA4MjM1MDQlMjZkZXZpY2UlM2RjJTI2ZmVlZF9pdGVtX2lkJTNkJTI2a2V5d29yZCUzZGFsYXNrYSUyNTIwbm9ydGhlcm4lMjUyMGxpZ2h0cyUyNmxvY19pbnRlcmVzdF9tcyUzZDQwNzklMjZsb2NfcGh5c2ljYWxfbXMlM2QxNTY4OTQlMjZtYXRjaF90eXBlJTNkZSUyNm1zY2xraWQlM2RlOWVkMTUwNTM3YTgxZDczNGZlMTdjMTE3MWFiNzg0ZiUyNm5ldHdvcmslM2RvJTI2cGFydG5lcl9pZCUzZENEOTUxJTI2dGFyZ2V0X2lkJTNka3dkLTc3NjUzNDgyOTY1NTg1JTI2dXRtX2FkZ3JvdXAlM2RsYyUyNTNEMjU0JTI1M0FhbGFza2ElMjU3Q2ZuJTI1M0RmNCUyNTdDY2klMjUzRDE0MzIlMjUzQW5vcnRoZXJuJTI1MjBsaWdodHMlMjZ1dG1fY2FtcGFpZ24lM2RkYyUyNTNEOCUyNTNBdXMlMjU3Q2xjJTI1M0QyNTQlMjUzQWFsYXNrYSUyNTdDY3QlMjUzRGNvcmUlMjU3Q2xuJTI1M0QyOSUyNTNBZW4lMjU3Q3RjJTI1M0RhbGwlMjZ1dG1fa2V5d29yZCUzZGFsYXNrYSUyNTIwbm9ydGhlcm4lMjUyMGxpZ2h0cyUyNnV0bV9tZWRpdW0lM2RwYWlkX3NlYXJjaCUyNnV0bV9xdWVyeSUzZEFsYXNrYSUyNTIwTm9ydGhlcm4lMjUyMExpZ2h0cyUyNnV0bV9zb3VyY2UlM2RiaW5n&rlid=e9ed150537a81d734fe17c1171ab784f&ntb=1&ntb=1')";
+      }
+    }
+  </script>
+</body>
+</html>
